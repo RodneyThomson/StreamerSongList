@@ -70,6 +70,9 @@ class Program
             if (string.IsNullOrEmpty(cleanLine))
                 continue;
 
+            // Replace | with - as new SSL hates |
+            cleanLine = cleanLine.Replace("|", "-");
+
             validSongs.Add(cleanLine);
         }
 

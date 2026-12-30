@@ -21,13 +21,14 @@ class Program
         Console.WriteLine($"Input parameters:");
         Console.WriteLine($"input        : {opts.InputFile}");
         Console.WriteLine($"stream_id    : {opts.StreamId}");
-        Console.WriteLine($"role         : {opts.Role}");
         Console.WriteLine();
+
+        var ssl = new StreamerSongListClient(opts.AccessToken);
 
         int streamId = -1;
         if (!int.TryParse(opts.StreamId, out streamId)) // not a number, must be a name
         {
-            streamId = await StreamerSongListClient.GetStreamerIdFromName(opts.StreamId);
+            streamId = await ssl.GetStreamerIdFromName(opts.StreamId);
             Console.WriteLine($"Obtained SSL stream ID of {streamId} from {opts.StreamId}");
         }
 
@@ -70,14 +71,11 @@ class Program
         Console.WriteLine($"Loaded {validSongs.Count} song titles");
 
         //=============================================================================
-        // Find matching songs in SSL and add the attribute to it
+        // Find matching songs in SSL 
         //=============================================================================
-        var ssl = new StreamerSongListClient(streamId,
-                                             opts.Role,
-                                             opts.AccessToken);
-
-        // Get list of all available songs in SSL (both active and inactive)
-        var allSongs = await ssl.GetAllSongs(false);
+        
+        // Get list of all available songs in SSL (active only)
+        var allSongs = await ssl.GetAllSongs(streamId, false);
         var allSongsStrings = allSongs.Select(s => $"{s.Artist} | {s.Title}").ToList();
 
         Console.WriteLine($"Streamer has {allSongs.Count} songs in total");
@@ -101,7 +99,7 @@ class Program
             var bestMatch = allSongs[StringSearch.GetBestMatch(song, allSongsStrings)];
 
             // use SSL
-            var sslMatchResults = await ssl.SearchSong(song);
+            var sslMatchResults = await ssl.SearchSong(streamId, song, false);
             var sslMatch = sslMatchResults.Items.First();
             if (sslMatch == null)
             {
