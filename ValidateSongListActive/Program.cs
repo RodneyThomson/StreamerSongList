@@ -96,14 +96,20 @@ class Program
         {
             Console.WriteLine($"searching for {song}...");
             // using Levenshtein distance
-            var bestMatch = allSongs[StringSearch.GetBestMatch(song, allSongsStrings)];
+            var matchIdx = StringSearch.GetBestMatch(song, allSongsStrings);
+            if (matchIdx < 0)
+            {
+                Console.WriteLine($"  No Levenshetein match found for {song}");
+                continue;
+            }
+            var bestMatch = allSongs[matchIdx];
 
             // use SSL
             var sslMatchResults = await ssl.SearchSong(streamId, song, false);
-            var sslMatch = sslMatchResults.Items.First();
+            var sslMatch = sslMatchResults.Items.FirstOrDefault();
             if (sslMatch == null)
             {
-                Console.WriteLine($"No SSL match found for {song}");
+                Console.WriteLine($"  No SSL match found for {song}");
                 continue;
             }
             apiCalls++;
@@ -112,7 +118,7 @@ class Program
             if (bestMatch.Id == sslMatch.Id)
                 Console.WriteLine($"YES! Best match for {song} is {bestMatch.Artist} | {bestMatch.Title}");
             else
-                Console.WriteLine($"NO! Best match for {song} is {bestMatch.Artist} | {bestMatch.Title} but SSL picked {sslMatch.Artist} | {sslMatch.Title}");
+                Console.WriteLine($"  NO! Best match for {song} is {bestMatch.Artist} | {bestMatch.Title} but SSL picked {sslMatch.Artist} | {sslMatch.Title}");
 
             // Make sure we don't hit rate limit - 0.5s per call or 120 per minute
             var earliestTime = apiCalls * TimeSpan.FromSeconds(0.5);
